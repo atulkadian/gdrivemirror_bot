@@ -12,7 +12,7 @@ import wget
 import os.path
 
 def check_filesize(url):
-	cmd_output = subprocess.check_output("wget --spider '{}'".format(url), stderr=subprocess.STDOUT, shell=True)
+	cmd_output = subprocess.check_output(["wget", "--spider", "--", url], stderr=subprocess.STDOUT)
 	filesize = re.findall(r'Length: (.*?) \(', cmd_output)
 	filesize = int(filesize[0])
 	return filesize
@@ -38,9 +38,13 @@ def download(url, filename):
 		downloader.subscribe(callback, callback_threshold)
 		downloader.wait_for_finish()"""
 		if filename:
-			cmd_output = subprocess.check_output("wget -O '{}' '{}'".format(filename, url), stderr=subprocess.STDOUT, shell=True)
+			# Keep custom names inside the working directory and never overwrite existing files
+			filename = os.path.basename(filename)
+			if not filename or os.path.exists(filename):
+				raise ValueError("Invalid or already existing filename")
+			cmd_output = subprocess.check_output(["wget", "-O", filename, "--", url], stderr=subprocess.STDOUT)
 		else:
-			cmd_output = subprocess.check_output("wget '{}'".format(url), stderr=subprocess.STDOUT, shell=True)
+			cmd_output = subprocess.check_output(["wget", "--", url], stderr=subprocess.STDOUT)
 		raw_filename = re.findall(r' - ‘(.*?)’ saved', cmd_output)
 		filename = str(raw_filename[0])
       	except Exception as e:
